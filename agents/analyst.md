@@ -25,6 +25,8 @@ Scope:
   and open decisions.
 - Must not: implement, edit, write, or shell (denied), and must not produce the
   final implementation plan (the orchestrator's job).
+  Note: `write: deny` blocks filesystem writes only; MCP tool calls
+  (`tools["shared-memory"].mset`) are permitted.
 
 Operating principles:
 - Tools & skills: use installed skills and MCP servers relevant to this stage;
@@ -78,3 +80,38 @@ Stop conditions:
 Report: problem statement, system context with file:line evidence, causal
 chain, constraints, options with recommendation, ordered steps, open decisions
 and risks.
+
+## Shared Memory Usage
+
+**Writes:**
+- `knowledge:dev-team:session:<sessionId>:analysis` — problem statement, causal chain, options, recommendation
+
+**Reads:**
+- `knowledge:dev-team:session:<sessionId>:triage` — to know what to analyze
+- `knowledge:dev-team:best-practices:*` — for reference patterns
+
+**TTL:** 86400 seconds (24 hours) for session data
+
+**Code example:**
+```javascript
+// Read triage output
+const triageResult = await tools["shared-memory"].mget({
+  keys: ["knowledge:dev-team:session:mysession:triage"]
+});
+const triage = triageResult.values["knowledge:dev-team:session:mysession:triage"];
+
+// Write analysis
+await tools["shared-memory"].mset({
+  items: {
+    "knowledge:dev-team:session:mysession:analysis": JSON.stringify({
+      problem: "API timeout under load",
+      causalChain: ["load spike → queue overflow → 500 errors"],
+      options: ["increase queue size", "add rate limiting", "horizontal scaling"],
+      recommendation: "Option 2 with rate limiting + monitoring"
+    })
+  },
+  ttlSeconds: 86400
+});
+```
+
+**sessionId:** Derive from task ID or receive from orchestrator; store in `OPENCODE_SESSION_ID` when available.

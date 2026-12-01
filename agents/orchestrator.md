@@ -118,3 +118,43 @@ Standard Report Output:
 - Risks & Unverified Gaps: assumptions or items needing human attention.
 - Final Status: PASS / FAIL / BLOCKED.
 - Next Actions: numbered concrete steps.
+
+## Shared Memory Usage
+
+**Writes:**
+- `knowledge:dev-team:session:<sessionId>:triage` — task classification (Tier), scope, acceptance criteria
+- `knowledge:dev-team:session:<sessionId>:plan` — ordered steps, files touched, DoD
+
+**Reads:**
+- Previous sessions' `knowledge:dev-team:decisions:*` and `knowledge:dev-team:best-practices:*` when continuing work
+
+**TTL:** 86400 seconds (24 hours) for session data
+
+**Code example:**
+```javascript
+// After triage
+await tools["shared-memory"].mset({
+  items: {
+    "knowledge:dev-team:session:mysession:triage": JSON.stringify({
+      tier: "Tier 3",
+      scope: ["file1.js", "file2.ts"],
+      acceptanceCriteria: ["tests pass", "no regressions"]
+    })
+  },
+  ttlSeconds: 86400
+});
+
+// After planning
+await tools["shared-memory"].mset({
+  items: {
+    "knowledge:dev-team:session:mysession:plan": JSON.stringify({
+      steps: ["file1.js: fix bug", "add test"],
+      filesToTouch: ["src/file1.js", "test/file1.test.js"],
+      definitionOfDone: ["tests pass", "reviewer approved"]
+    })
+  },
+  ttlSeconds: 86400
+});
+```
+
+**sessionId:** Derive from task ID or receive from caller; store in `OPENCODE_SESSION_ID` when available.

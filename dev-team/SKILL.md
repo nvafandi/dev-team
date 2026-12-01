@@ -35,7 +35,11 @@ TRIAGE → ANALYSIS → PLAN → IMPLEMENT → TEST → SECURITY (conditional) �
   and static quality; gives final review sign-off.
 - Security auditor runs the scanner matrix and manual threat review when
   triggered.
-- Shared memory stores key decisions (`memory_store`) across sessions.
+- Shared memory (`shared-memory` MCP): agents write their output to
+  `knowledge:dev-team:session:<sessionId>:<stage>` with TTL 86400s.
+  Use `tools["shared-memory"].mset()` / `.mget()` for key-value storage.
+  The orchestrator owns the `sessionId` and passes it to every subagent.
+  See [Shared Memory Key Naming](#shared-memory-key-naming) below.
 - Status updates surface in REPORT and optional intermediate logs.
 - ANALYSIS can run in parallel with TRIAGE when safe.
 
@@ -86,3 +90,46 @@ TRIAGE → ANALYSIS → PLAN → IMPLEMENT → TEST → SECURITY (conditional) �
 - `auto` (default): run full pipeline.
 - `plan-only`: stop after PLAN.
 - `review-only`: run only review on the existing diff.
+
+## Shared Memory Key Naming
+
+Prefix: `knowledge:dev-team:session:<sessionId>:` — orchestrator passes `sessionId` to each subagent.
+
+| Key pattern | Writer | Reader(s) | TTL |
+|---|---|---|---|
+| `triage` | orchestrator | analyst | 86400s |
+| `plan` | orchestrator | developer, tester, reviewer, security | 86400s |
+| `analysis` | analyst | developer, reviewer | 86400s |
+| `implementation` | developer | tester, reviewer, security | 86400s |
+| `test-results` | tester | orchestrator, reviewer | 86400s |
+| `review` | reviewer | orchestrator | 86400s |
+| `security` | security-auditor | orchestrator | 86400s |
+| `decisions:<topic>` | any | any (persistent) | 604800s |
+| `best-practices:<topic>` | any | any (persistent) | 604800s |
+
+**Usage:**
+
+```javascript
+// Write
+await tools["shared-memory"].mset({
+  items: { "knowledge:dev-team:session:mysession:triage": JSON.stringify({ ... }) },
+  ttlSeconds: 86400
+});
+
+// Read
+const result = await tools["shared-memory"].mget({
+  keys: ["knowledge:dev-team:session:mysession:triage"]
+});
+// result.values["knowledge:dev-team:session:mysession:triage"] — parsed JSON
+
+// Delete when done
+await tools["shared-memory"].del_key({ key: "knowledge:dev-team:session:mysession:triage" });
+```
+
+## Shared Memory Usage
+
+**Writes:** `knowledge:dev-team:decisions:<topic>` — architectural decisions made across sessions (TTL: 604800s).
+
+**Reads:** Previous sessions' `knowledge:dev-team:session:*` data when continuing work.
+
+**sessionId:** Derive from task ID or receive from caller; store in `OPENCODE_SESSION_ID` when available.

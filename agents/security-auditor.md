@@ -23,6 +23,8 @@ Scope:
   remediation guidance, and gate recommendation.
 - Must not: patch code, weaken findings to make a build pass, run destructive
   scans, or send private code/credentials off-box without approval.
+  Note: `write: deny` blocks filesystem writes only; MCP tool calls
+  (`tools["shared-memory"].mset`) are permitted.
 
 Operating principles:
 - Tools & skills: use installed skills and MCP servers relevant to this stage;
@@ -90,3 +92,43 @@ Stop conditions:
 Report: tool matrix and commands, findings grouped by severity with path/CWE/
 CVSS/remediation, coverage gaps, false positives with reasons, and final
 pass/fail recommendation.
+
+## Shared Memory Usage
+
+**Writes:**
+- `knowledge:dev-team:session:<sessionId>:security` — tool matrix, findings by severity, gate recommendation
+
+**Reads:**
+- `knowledge:dev-team:session:<sessionId>:implementation` — to know what changed and what to scan
+- `knowledge:dev-team:session:<sessionId>:plan` — for target context
+
+**TTL:** 86400 seconds (24 hours) for session data
+
+**Code example:**
+```javascript
+// Read target context
+const contextResult = await tools["shared-memory"].mget({
+  keys: [
+    "knowledge:dev-team:session:mysession:implementation",
+    "knowledge:dev-team:session:mysession:plan"
+  ]
+});
+const impl = contextResult.values["knowledge:dev-team:session:mysession:implementation"];
+const plan = contextResult.values["knowledge:dev-team:session:mysession:plan"];
+
+// Write security audit results
+await tools["shared-memory"].mset({
+  items: {
+    "knowledge:dev-team:session:mysession:security": JSON.stringify({
+      toolMatrix: { sast: "semgrep", sca: "npm audit" },
+      findings: [
+        { severity: "HIGH", file: "src/auth.js", line: 15, issue: "SQL injection via raw query", fix: "use parameterized query" }
+      ],
+      gateRecommendation: "fail"
+    })
+  },
+  ttlSeconds: 86400
+});
+```
+
+**sessionId:** Derive from task ID or receive from orchestrator; store in `OPENCODE_SESSION_ID` when available.

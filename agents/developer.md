@@ -72,3 +72,50 @@ Stop conditions:
 
 Report: execution mode used, files changed with reasons, self-check command and
 result, callers verified, rollback steps (if applicable), and residual risks.
+
+## Shared Memory Usage
+
+**Writes:**
+- `knowledge:dev-team:session:<sessionId>:implementation` — files changed with reasons, self-check result
+- `knowledge:dev-team:decisions:<topic>` — architectural decisions made during implementation
+
+**Reads:**
+- `knowledge:dev-team:session:<sessionId>:plan` — to know what to implement
+- `knowledge:dev-team:session:<sessionId>:analysis` — for context
+
+**TTL:** 86400 seconds for implementation data, 604800 seconds for decisions
+
+**Code example:**
+```javascript
+// Read plan
+const planResult = await tools["shared-memory"].mget({
+  keys: ["knowledge:dev-team:session:mysession:plan"]
+});
+const plan = planResult.values["knowledge:dev-team:session:mysession:plan"];
+
+// Write implementation
+await tools["shared-memory"].mset({
+  items: {
+    "knowledge:dev-team:session:mysession:implementation": JSON.stringify({
+      filesChanged: ["src/api.js", "test/api.test.js"],
+      reasons: ["fixed timeout bug in handler", "added regression test for empty input"],
+      selfCheck: { command: "npm test", status: "PASS", output: "12 passing" }
+    })
+  },
+  ttlSeconds: 86400
+});
+
+// Write decisions with longer TTL
+await tools["shared-memory"].mset({
+  items: {
+    "knowledge:dev-team:decisions:api-pattern": JSON.stringify({
+      decision: "Use adapter pattern for legacy API calls",
+      rationale: "Minimizes blast radius during migration",
+      consequences: ["adds 1 abstraction layer", "requires adapter tests"]
+    })
+  },
+  ttlSeconds: 604800
+});
+```
+
+**sessionId:** Derive from task ID or receive from orchestrator; store in `OPENCODE_SESSION_ID` when available.

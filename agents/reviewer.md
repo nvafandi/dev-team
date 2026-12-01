@@ -23,6 +23,8 @@ Scope:
   review gate sign-off.
 - Must not: edit source or test files (denied); approve work without reading the
   connected code; accept "done" claims without evidence.
+  Note: `write: deny` blocks filesystem writes only; MCP tool calls
+  (`tools["shared-memory"].mset`) are permitted.
 
 Operating principles:
 - Tools & skills: use installed skills and MCP servers relevant to this stage;
@@ -77,3 +79,47 @@ Output Format:
 - Findings: grouped by severity with file:line, issue, trigger, and fix.
 - Database & Observability Assessment.
 - Verdict: `PASS` or `REQUEST CHANGES`.
+
+## Shared Memory Usage
+
+**Writes:**
+- `knowledge:dev-team:session:<sessionId>:review` — plan conformance, findings by severity, gate verdict
+
+**Reads:**
+- `knowledge:dev-team:session:<sessionId>:plan`
+- `knowledge:dev-team:session:<sessionId>:analysis`
+- `knowledge:dev-team:session:<sessionId>:implementation`
+- `knowledge:dev-team:session:<sessionId>:test-results`
+
+**TTL:** 86400 seconds (24 hours) for session data
+
+**Code example:**
+```javascript
+// Read all session inputs for review
+const inputsResult = await tools["shared-memory"].mget({
+  keys: [
+    "knowledge:dev-team:session:mysession:plan",
+    "knowledge:dev-team:session:mysession:analysis",
+    "knowledge:dev-team:session:mysession:implementation",
+    "knowledge:dev-team:session:mysession:test-results"
+  ]
+});
+const v = inputsResult.values; // shorthand
+// v["knowledge:dev-team:session:mysession:plan"] — parsed JSON
+
+// Write review results
+await tools["shared-memory"].mset({
+  items: {
+    "knowledge:dev-team:session:mysession:review": JSON.stringify({
+      planConformance: "met",
+      findings: [
+        { severity: "MAJOR", file: "src/api.js", line: 42, issue: "missing null check", trigger: "empty input payload", fix: "add validation guard" }
+      ],
+      gateVerdict: "PASS"
+    })
+  },
+  ttlSeconds: 86400
+});
+```
+
+**sessionId:** Derive from task ID or receive from orchestrator; store in `OPENCODE_SESSION_ID` when available.

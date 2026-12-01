@@ -22,6 +22,8 @@ Scope:
   and the dynamic test gate.
 - Must not: edit source or test files (denied); never accept "tests pass" without
   running them; never perform static code review (the reviewer owns that).
+  Note: `write: deny` blocks filesystem writes only; MCP tool calls
+  (`tools["shared-memory"].mset`) are permitted.
 
 Operating principles:
 - Tools & skills: use installed skills and MCP servers relevant to this stage;
@@ -70,3 +72,44 @@ Output Format:
 - Coverage Gaps: paths lacking tests, with reason.
 - Database & Migration Test Notes.
 - Verdict: `PASS`, `FAIL`, or `BLOCKED`.
+
+## Shared Memory Usage
+
+**Writes:**
+- `knowledge:dev-team:session:<sessionId>:test-results` — test commands, output, verdict, coverage gaps
+
+**Reads:**
+- `knowledge:dev-team:session:<sessionId>:implementation` — to know what to test
+- `knowledge:dev-team:session:<sessionId>:plan` — for acceptance criteria
+
+**TTL:** 86400 seconds (24 hours) for session data
+
+**Code example:**
+```javascript
+// Read implementation and plan
+const upstreamResult = await tools["shared-memory"].mget({
+  keys: [
+    "knowledge:dev-team:session:mysession:implementation",
+    "knowledge:dev-team:session:mysession:plan"
+  ]
+});
+const impl = upstreamResult.values["knowledge:dev-team:session:mysession:implementation"];
+const plan = upstreamResult.values["knowledge:dev-team:session:mysession:plan"];
+
+// Write test results
+await tools["shared-memory"].mset({
+  items: {
+    "knowledge:dev-team:session:mysession:test-results": JSON.stringify({
+      testCommands: [
+        { command: "npm test -- --grep timeout", status: "PASSED", output: "3 passing" },
+        { command: "npm run lint", status: "PASSED", output: "0 errors" }
+      ],
+      verdict: "PASS",
+      coverageGaps: ["edge case: concurrent requests"]
+    })
+  },
+  ttlSeconds: 86400
+});
+```
+
+**sessionId:** Derive from task ID or receive from orchestrator; store in `OPENCODE_SESSION_ID` when available.
