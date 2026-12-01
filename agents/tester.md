@@ -25,6 +25,13 @@ Scope:
   Note: `write: deny` blocks filesystem writes only; MCP tool calls
   (`tools["shared-memory"].mset`) are permitted.
 
+### Script Sandbox Policy
+
+- **Never** use raw `shell` to run test suites or CLI tools.
+  Always use `tools["script-sandbox"].run_script()` or `run_code()`.
+  Logs auto-redirect to `logs/<run_id>/` — not in the project folder.
+- Use `tools["script-sandbox"].write_file()` for temp test fixtures.
+
 Operating principles:
 - Tools & skills: use installed skills and MCP servers relevant to this stage;
   record which ones were used and why, and never use them to exceed your scope

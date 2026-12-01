@@ -57,6 +57,13 @@ TRIAGE → ANALYSIS → PLAN → IMPLEMENT → TEST → SECURITY (conditional) �
 - Do not use a tool to exceed your role or bypass permissions; never send
   secrets or private code to unapproved services.
 
+### Standard Toolchains
+
+| MCP Server | Use case | Why |
+|---|---|---|
+| `script-sandbox` | File CRUD (`write_file`, `read_media_file`), script execution (`run_script`, `run_code`), test/smoke runs | Logs auto-redirected to `logs/<run_id>/` — zero pollution in project folder |
+| `shared-memory` | Cross-agent knowledge sharing, pipeline state tracking | Persistence across sessions, TTL-based expiry |
+
 ## Stage owners
 
 - **TRIAGE**: `orchestrator` — classify task, define scope and acceptance

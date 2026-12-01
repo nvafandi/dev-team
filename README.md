@@ -56,6 +56,8 @@ TRIAGE → ANALYSIS → PLAN → IMPLEMENT → TEST → SECURITY (conditional) �
 - **Active participation**: setiap agent memiliki stage-nya end-to-end, melaporkan status/blocker, dan tidak boleh silent skip.
 - **Evidence-based**: klaim harus disertai command, output, atau `file:line`.
 - **Scope discipline**: tidak ada tumpang tindih peran. Orchestrator tidak menulis kode, reviewer tidak mengedit, tester tidak melakukan static review.
+- **Sandboxed execution**: semua eksekusi script, test, dan CLI tools WAJIB melalui `script-sandbox` MCP (`run_script`/`run_code`/`write_file`) — log otomatis terisolasi di `logs/<run_id>/`, tidak ada sampah di folder project.
+- **Shared knowledge**: semua agent berbagi state lewat `shared-memory` MCP dengan key pattern `knowledge:dev-team:session:<sessionId>:<stage>` dan TTL 24 jam.
 - **Lean**: tim kecil ini sengaja dibuat ringkas. Spesialis tambahan dipanggil lewat skill/MCP sesuai kebutuhan, bukan agent permanen.
 - **Tools & skills**: agent boleh memakai skill dan MCP server yang relevan, dengan mencatat penggunaannya dan tanpa mengirim secret/private code ke layanan yang belum disetujui.
 
