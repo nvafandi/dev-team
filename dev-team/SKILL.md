@@ -64,6 +64,12 @@ TRIAGE → ANALYSIS → PLAN → IMPLEMENT → TEST → SECURITY (conditional) �
 | `script-sandbox` | File CRUD (`write_file`, `read_media_file`), script execution (`run_script`, `run_code`), test/smoke runs | Logs auto-redirected to `logs/<run_id>/` — zero pollution in project folder |
 | `shared-memory` | Cross-agent knowledge sharing, pipeline state tracking | Persistence across sessions, TTL-based expiry |
 
+### Visualization
+
+| Tool | Description | Access |
+|---|---|---|
+| **Memory Graph UI** | Real-time graph visualizer for shared-memory state (sessions, pipeline stages, agents, decisions, best practices). Highlights recently updated nodes with pulsing red border. | Docker: `cd ../shared-memory && docker-compose up -d` → `http://localhost:8081` |
+
 ### Fallback: When script-sandbox Is Unavailable
 
 If `tools["script-sandbox"]` throws (MCP disconnected, not installed, transient error):
