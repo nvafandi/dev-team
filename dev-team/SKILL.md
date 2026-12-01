@@ -64,6 +64,14 @@ TRIAGE → ANALYSIS → PLAN → IMPLEMENT → TEST → SECURITY (conditional) �
 | `script-sandbox` | File CRUD (`write_file`, `read_media_file`), script execution (`run_script`, `run_code`), test/smoke runs | Logs auto-redirected to `logs/<run_id>/` — zero pollution in project folder |
 | `shared-memory` | Cross-agent knowledge sharing, pipeline state tracking | Persistence across sessions, TTL-based expiry |
 
+### Fallback: When script-sandbox Is Unavailable
+
+If `tools["script-sandbox"]` throws (MCP disconnected, not installed, transient error):
+
+1. **Fallback to `shell`** — run the script via `shell` command instead.
+2. **MUST clean up** — delete any temp/log files created in the project folder after the run. Use a `try/finally` or record paths and delete them.
+3. **Report the fallback** — include `"fallback": "shell"` in the evidence so the orchestrator knows sandbox was not used.
+
 ## Stage owners
 
 - **TRIAGE**: `orchestrator` — classify task, define scope and acceptance

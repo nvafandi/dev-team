@@ -27,9 +27,11 @@ Scope:
 
 ### Script Sandbox Policy
 
-- **Never** use raw `shell` to run scripts, test suites, or CLI tools.
-  Always use `tools["script-sandbox"].run_script()` or `run_code()`.
-  All logs land in `logs/<run_id>/` — zero pollution in the project folder.
+- **Prefer** `tools["script-sandbox"]` for all script execution and file CRUD.
+  Logs auto-redirect to `logs/<run_id>/` — zero pollution in project folder.
+- **Fallback**: if `script-sandbox` throws (MCP disconnected/error), use raw
+  `shell` instead. Wrap in try/catch, DELETE any temp/log files created in the
+  project folder, and report `"fallback": "shell"` in evidence.
 - Use `tools["script-sandbox"].write_file()` for creating/overwriting files.
 - Use `tools["script-sandbox"].read_media_file()` for reading binary assets.
 
